@@ -80,10 +80,13 @@ func Extract(src image.Image, key string, expectedBitLen int, repeat int) ([]byt
 //   - 动态扫描 → 多轮投票 + magic/length/CRC 三重验证,选出最可靠长度
 //
 // 严格度阶梯:
-//  1. 3 轮投票 + magic 0 bit 错 + length 一致 + CRC 完美匹配 → 立即返回
-//  2. 5 轮投票 + magic ≤2 bit 错 + length 一致 + CRC 完美匹配 → 返回
-//  3. 5 轮投票 + magic ≤4 bit 错 + length 一致 + 用 AES-GCM 验证 ct → 返回
+//  1. Pass1: 1 轮快速筛选 magic=0 + length 一致(仅做诊断打印)
+//  2. Pass2: 3 轮投票 + magic 0 错 + length 一致 + CRC 完美匹配 → 立即返回
+//  3. Pass3: 5 轮投票 + magic ≤4 错 + length 一致 + CRC 完美匹配 → 返回
 //  4. 否则返回 errNoWatermark
+//
+// CRC 验证是核心防误判: 错误 L 的随机数据几乎不可能同时满足
+// magic+length+CRC 三个约束(2^-96 概率),确保选中的 L 是真实水印长度。
 func resolveBitLen(pixels []float64, imgW, imgH, totalBlocks int, key string, expected int) (int, error) {
 	if expected > 0 {
 		if expected > totalBlocks {
