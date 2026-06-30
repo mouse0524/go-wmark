@@ -1,0 +1,5 @@
+.trae/
+*.png
+*.exe
+test/
+*_test.go
